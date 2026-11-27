@@ -1,0 +1,26 @@
+# QuestTune 3S
+
+Gerenciador experimental e gratuito de perfis de desempenho para jogos e apps no Meta Quest 3S. Projeto Android em Kotlin e Jetpack Compose, com auxiliar ADB em Python para usar pelo USB. Funciona sem conta e o auxiliar roda no computador do usuário.
+
+## Baixar e testar
+
+Baixe o ZIP em [Releases](../../releases), extraia e siga o guia incluído. Esta beta usa um APK de depuração. A abertura no Quest 3S e a comunicação USB com o auxiliar foram verificadas. A aplicação e a restauração de perfis em jogos reais ainda precisam de validação.
+
+O auxiliar usa ADB autorizado e uma API local sem autenticação. Mantenha o auxiliar em `127.0.0.1` e use o encaminhamento USB conforme o guia. Ajustes globais afetam o visor inteiro durante o uso.
+
+## Compilar
+
+Requisitos de desenvolvimento incluem JDK 17, Gradle 8.7, Android SDK Platform 34 e Build Tools 34.0.0. Configure `ANDROID_HOME` antes de rodar o Gradle. Para testar o auxiliar, use Python 3.9+.
+
+```sh
+gradle testDebugUnitTest assembleDebug
+python3 -m unittest discover -s mac-adb-helper/tests -v
+```
+
+O APK de depuração sai em `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Contribuir
+
+Abra uma issue com o modelo do Quest, a versão do Horizon OS e os passos para reproduzir o problema. Para colaborar com código, envie um pull request pequeno e indique como testou. As primeiras prioridades são validar aplicação e restauração em dois jogos, testar recuperação após desconexão e melhorar a descoberta de apps instalados manualmente.
+
+[Android Debug Bridge](https://developer.android.com/tools/adb)

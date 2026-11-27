@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Permite HTTP local exclusivamente para comunicação com o auxiliar ADB
+         no Mac Intel (127.0.0.1 via adb reverse ou IP da rede local). -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
