@@ -195,7 +195,9 @@ class AdbClient:
         if not SAFE_VALUE_RE.match(value):
             raise AdbCommandError(f"Valor inválido para '{prop_name}': '{value}'")
         target = serial or self.resolve_serial()
-        proc = self._run_adb(["-s", target, "shell", "setprop", prop_name, value])
+        # ADB joins shell arguments. Quote an empty value so setprop receives it.
+        shell_value = value if value else "''"
+        proc = self._run_adb(["-s", target, "shell", "setprop", prop_name, shell_value])
         if proc.returncode != 0:
             raise AdbCommandError(proc.stderr.strip() or f"Falha ao gravar {prop_name}")
         # Releitura imediata para confirmação.

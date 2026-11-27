@@ -105,12 +105,14 @@ enum class ProfilePreset(
     val displayName: String,
     val shortDescription: String
 ) {
+    TURBO("Turbo", "Imagem mais nítida a 90 Hz"),
+    HZ_120("120 Hz", "Solicita 120 Hz. O jogo precisa suportar a taxa."),
     SHARPNESS(
         displayName = "Nitidez",
         shortDescription = "Resolução elevada (~110% do padrão 1680×1760) em 72 Hz"
     ),
     FLUIDITY(
-        displayName = "Fluidez",
+        displayName = "Desempenho",
         shortDescription = "Taxa de 90 Hz com resolução balanceada (~90% do padrão)"
     ),
     BATTERY(
@@ -153,6 +155,10 @@ data class PerformanceProfile(
 
         fun forPreset(packageName: String, preset: ProfilePreset): PerformanceProfile {
             return when (preset) {
+                ProfilePreset.TURBO -> PerformanceProfile(packageName, preset, 1848, 1936, 90)
+                ProfilePreset.HZ_120 -> PerformanceProfile(
+                    packageName, preset, QUEST_3S_DEFAULT_WIDTH, QUEST_3S_DEFAULT_HEIGHT, 120
+                )
                 ProfilePreset.SHARPNESS -> PerformanceProfile(
                     packageName = packageName,
                     preset = ProfilePreset.SHARPNESS,

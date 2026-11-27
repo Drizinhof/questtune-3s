@@ -250,9 +250,9 @@ fun QuestTuneApp(viewModel: QuestTuneViewModel) {
             profile = profile,
             capabilities = state.capabilities,
             onDismiss = { viewModel.selectApp(null) },
-            onPlay = {
+            onPlay = { preset ->
                 viewModel.selectApp(null)
-                viewModel.applyAndLaunch(app)
+                viewModel.applyAndLaunch(app, preset)
             },
             onPlayWithoutApply = {
                 viewModel.selectApp(null)
@@ -525,75 +525,84 @@ private fun AppActionDialog(
     profile: PerformanceProfile,
     capabilities: DeviceCapabilitiesReport?,
     onDismiss: () -> Unit,
-    onPlay: () -> Unit,
+    onPlay: (ProfilePreset?) -> Unit,
     onPlayWithoutApply: () -> Unit,
     onSwitchProfile: () -> Unit,
     onEdit: () -> Unit
 ) {
     val canApply = capabilities?.helperConnected == true && !capabilities.deviceSerial.isNullOrBlank()
+    var showAdvanced by remember(app.packageName) { mutableStateOf(false) }
+    var confirmTurbo by remember(app.packageName) { mutableStateOf(false) }
+
+    if (confirmTurbo) {
+        AlertDialog(
+            onDismissRequest = { confirmTurbo = false },
+            title = { Text("Turbo") },
+            text = { Text("O Turbo pode consumir mais bateria e aquecer mais o visor.") },
+            confirmButton = {
+                Button(onClick = { onPlay(ProfilePreset.TURBO) }, enabled = canApply) {
+                    Text("Ativar e jogar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmTurbo = false }) { Text("Voltar") }
+            }
+        )
+        return
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(app.label, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Pacote: ${app.packageName}\nOrigem: ${app.sourceType.displayName}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = "Perfil selecionado: ${profile.preset.displayName}",
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Textura: ${profile.textureWidth} × ${profile.textureHeight} px (Global)\nTaxa de atualização: ${profile.refreshRateHz} Hz (Global)",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Text(
-                            text = "Antes da escrita, o estado anterior será salvo localmente e confirmado por releitura.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(onClick = onPlayWithoutApply, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Jogar")
                 }
                 if (!canApply) {
-                    Text(
-                        text = "Conecte o USB para aplicar o perfil.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text("Conecte o USB para usar os modos de jogo.", style = MaterialTheme.typography.bodySmall)
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = if (canApply) onPlay else onPlayWithoutApply,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (canApply) "Aplicar e jogar" else "Jogar")
-                    }
-                    OutlinedButton(
-                        onClick = onSwitchProfile,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Tune, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Trocar perfil")
-                    }
-                    OutlinedButton(
-                        onClick = onEdit,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Edit, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Editar")
-                    }
+                OutlinedButton(
+                    onClick = { confirmTurbo = true },
+                    enabled = canApply,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Turbo · imagem mais nítida") }
+
+                OutlinedButton(
+                    onClick = { onPlay(ProfilePreset.HZ_120) },
+                    enabled = canApply,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("120 Hz · em jogos compatíveis") }
+
+                OutlinedButton(
+                    onClick = { onPlay(ProfilePreset.FLUIDITY) },
+                    enabled = canApply,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Desempenho · resolução mais leve") }
+
+                TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                    Text(if (showAdvanced) "Ocultar detalhes" else "Detalhes avançados")
+                }
+
+                if (showAdvanced) {
+                    Text(
+                        "Perfil salvo: ${profile.preset.displayName} · ${profile.refreshRateHz} Hz",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = {
+                            if (profile.preset == ProfilePreset.TURBO) confirmTurbo = true
+                            else onPlay(null)
+                        },
+                        enabled = canApply
+                    ) { Text("Aplicar perfil salvo e jogar") }
+                    TextButton(onClick = onSwitchProfile) { Text("Trocar perfil") }
+                    TextButton(onClick = onEdit) { Text("Editar perfil") }
                 }
             }
         },

@@ -1,4 +1,5 @@
 import json
+import shlex
 import subprocess
 import threading
 import unittest
@@ -48,8 +49,7 @@ class FakeAdbRunner:
             if self.disconnect_on_setprop:
                 self.connected = False
                 return subprocess.CompletedProcess(args, 1, "", "error: device offline")
-            prop = args[-2]
-            val = args[-1]
+            _, prop, val = shlex.split(" ".join(args[args.index("shell") + 1:]))
             self.props[prop] = val
             return subprocess.CompletedProcess(args, 0, "", "")
 

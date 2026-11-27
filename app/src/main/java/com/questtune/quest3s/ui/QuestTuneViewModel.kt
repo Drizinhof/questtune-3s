@@ -205,12 +205,13 @@ class QuestTuneViewModel(
         }
     }
 
-    fun applyAndLaunch(app: AppEntry) {
+    fun applyAndLaunch(app: AppEntry, preset: ProfilePreset? = null) {
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true) }
             val baseUrl = _uiState.value.helperConfig.baseUrl
             val caps = capabilityDetector.detect(baseUrl)
-            val profile = _uiState.value.profileFor(app.packageName)
+            val profile = preset?.let { PerformanceProfile.forPreset(app.packageName, it) }
+                ?: _uiState.value.profileFor(app.packageName)
 
             val report = applier.applyProfile(
                 profile = profile,
