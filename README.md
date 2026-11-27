@@ -4,9 +4,15 @@ Gerenciador experimental e gratuito de perfis de desempenho para jogos e apps no
 
 ## Baixar e testar
 
-Baixe o ZIP em [Releases](../../releases), extraia e siga o guia incluído. Esta beta usa um APK de depuração. A abertura no Quest 3S e a comunicação USB com o auxiliar foram verificadas. A aplicação e a restauração de perfis em jogos reais ainda precisam de validação.
+Baixe o ZIP em [Releases](https://github.com/Drizinhof/questtune-3s/releases), extraia e siga o guia incluído. Esta beta usa um APK de depuração. A abertura no Quest 3S e a comunicação USB com o auxiliar foram verificadas. A aplicação e a restauração de perfis em jogos reais ainda precisam de validação.
 
 O auxiliar usa ADB autorizado e uma API local sem autenticação. Mantenha o auxiliar em `127.0.0.1` e use o encaminhamento USB conforme o guia. Ajustes globais afetam o visor inteiro durante o uso.
+
+## Conectar por USB no Mac
+
+Com o APK instalado, conecte o Quest por cabo e aceite **Allow USB debugging** no visor. Dê dois cliques em **Conectar QuestTune.command**. O atalho abre o app e inicia o auxiliar. Mantenha o cabo e o Terminal abertos enquanto quiser aplicar ou restaurar perfis. Se o Mac não encontrar o ADB, extraia o Platform-Tools do Google e coloque a pasta `platform-tools` ao lado do atalho.
+
+O modo Turbo ainda aguarda validação no visor. A conexão por USB aplica apenas os controles disponíveis na beta.
 
 ## Compilar
 
