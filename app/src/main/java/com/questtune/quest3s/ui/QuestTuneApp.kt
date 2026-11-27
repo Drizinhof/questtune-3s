@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.AlertDialog
@@ -82,24 +81,15 @@ import com.questtune.quest3s.model.SnapshotState
 @Composable
 fun QuestTuneApp(viewModel: QuestTuneViewModel) {
     val state by viewModel.uiState.collectAsState()
+    val connected = state.capabilities?.let {
+        it.helperConnected && !it.deviceSerial.isNullOrBlank()
+    } == true
+    var showAudit by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "QuestTune 3S",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Perfis locais • Sem conta • ADB oficial via Mac Intel",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
+                title = { Text("QuestTune 3S", fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
@@ -120,11 +110,8 @@ fun QuestTuneApp(viewModel: QuestTuneViewModel) {
                             contentDescription = "Atualizar biblioteca e conexão"
                         )
                     }
-                    IconButton(onClick = { viewModel.setHelperSettingsVisible(true) }) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Configurar auxiliar ADB no Mac"
-                        )
+                    TextButton(onClick = { viewModel.setHelperSettingsVisible(true) }) {
+                        Text(if (connected) "USB conectado" else "Conectar USB")
                     }
                 }
             )
@@ -140,13 +127,6 @@ fun QuestTuneApp(viewModel: QuestTuneViewModel) {
             if (state.isBusy) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
-
-            HelperStatusCard(
-                capabilities = state.capabilities,
-                helperUrl = state.helperConfig.baseUrl,
-                onReconnect = { viewModel.refreshCapabilities() },
-                onConfigure = { viewModel.setHelperSettingsVisible(true) }
-            )
 
             state.activeSnapshot?.let { snapshot ->
                 PendingRestoreBanner(
@@ -171,17 +151,18 @@ fun QuestTuneApp(viewModel: QuestTuneViewModel) {
                             text = msg,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
+                        if (state.lastAuditReport != null) {
+                            TextButton(onClick = { showAudit = true }) { Text("Detalhes") }
+                        }
                         TextButton(onClick = { viewModel.dismissStatusMessage() }) {
                             Text("OK")
                         }
                     }
                 }
-            }
-
-            state.lastAuditReport?.let { report ->
-                AuditSummaryCard(report = report)
             }
 
             // Busca e filtros de origem
@@ -316,67 +297,31 @@ fun QuestTuneApp(viewModel: QuestTuneViewModel) {
         )
     }
 
+    if (showAudit) {
+        state.lastAuditReport?.let { report ->
+            AlertDialog(
+                onDismissRequest = { showAudit = false },
+                title = { Text("Resultado do perfil") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        AuditSummaryCard(report)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showAudit = false }) { Text("Fechar") }
+                }
+            )
+        }
+    }
+
     // Configuração do auxiliar local no Mac Intel
     if (state.showingHelperSettings) {
         HelperSettingsDialog(
             currentUrl = state.helperConfig.baseUrl,
+            connected = connected,
             onDismiss = { viewModel.setHelperSettingsVisible(false) },
             onSave = { newUrl -> viewModel.saveHelperUrl(newUrl) }
         )
-    }
-}
-
-@Composable
-private fun HelperStatusCard(
-    capabilities: DeviceCapabilitiesReport?,
-    helperUrl: String,
-    onReconnect: () -> Unit,
-    onConfigure: () -> Unit
-) {
-    val isConnected = capabilities?.helperConnected == true && !capabilities.deviceSerial.isNullOrBlank()
-    val containerColor = if (isConnected) {
-        MaterialTheme.colorScheme.surfaceVariant
-    } else {
-        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
-    }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = if (isConnected) {
-                        "Auxiliar ADB (Mac Intel): Conectado"
-                    } else {
-                        "Auxiliar ADB (Mac Intel): Desconectado"
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Row {
-                    TextButton(onClick = onReconnect) { Text("Testar") }
-                    TextButton(onClick = onConfigure) { Text("Endereço") }
-                }
-            }
-            Text(
-                text = if (isConnected) {
-                    "Dispositivo: ${capabilities?.deviceModel ?: "Quest"} (${capabilities?.deviceSerial}) • Servidor ADB oficial reutilizado • $helperUrl"
-                } else {
-                    "Dependência explícita: a aplicação/releitura via ADB oficial requer o auxiliar local rodando no Mac Intel ($helperUrl). ${capabilities?.errorMessage ?: ""}"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
 
@@ -619,30 +564,19 @@ private fun AppActionDialog(
                 }
                 if (!canApply) {
                     Text(
-                        text = "Auxiliar ADB do Mac desconectado: você pode trocar/editar o perfil ou iniciar o app sem aplicar ajustes.",
+                        text = "Conecte o USB para aplicar o perfil.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = onPlay,
-                        enabled = canApply,
+                        onClick = if (canApply) onPlay else onPlayWithoutApply,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Jogar (aplicar perfil e iniciar)")
-                    }
-                    if (!canApply) {
-                        OutlinedButton(
-                            onClick = onPlayWithoutApply,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Jogar sem aplicar perfil")
-                        }
+                        Text(if (canApply) "Aplicar e jogar" else "Jogar")
                     }
                     OutlinedButton(
                         onClick = onSwitchProfile,
@@ -875,17 +809,18 @@ private fun ProfileEditorDialog(
 @Composable
 private fun HelperSettingsDialog(
     currentUrl: String,
+    connected: Boolean,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
     var urlInput by remember { mutableStateOf(currentUrl) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Auxiliar local ADB (Mac Intel)") },
+        title = { Text(if (connected) "USB conectado" else "Conectar via USB") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "O QuestTune 3S delega comandos ADB oficiais (getprop/setprop) ao auxiliar local no Mac Intel, reutilizando o servidor ADB existente sem encerrá-lo.",
+                    text = "Para aplicar perfis, conecte o Quest por USB e inicie o auxiliar no computador. Você pode abrir jogos pela biblioteca mesmo sem a conexão.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 OutlinedTextField(
@@ -896,7 +831,7 @@ private fun HelperSettingsDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    text = "• Cabo USB-C (recomendado): http://127.0.0.1:8765 após rodar 'adb reverse tcp:8765 tcp:8765'.\n• Wi-Fi local: http://<IP-DO-MAC>:8765 iniciando o auxiliar com '--bind 0.0.0.0'.",
+                    text = "Use o endereço local configurado pelo auxiliar USB.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

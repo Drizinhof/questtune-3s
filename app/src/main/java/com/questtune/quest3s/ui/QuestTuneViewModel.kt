@@ -89,18 +89,24 @@ class QuestTuneViewModel(
             val config = withContext(Dispatchers.IO) { storage.loadHelperConfig() }
             val snapshot = withContext(Dispatchers.IO) { storage.loadActiveSnapshot() }
             val lastReport = withContext(Dispatchers.IO) { storage.loadLastAuditReport() }
-            val capabilities = capabilityDetector.detect(config.baseUrl)
 
             _uiState.update {
                 it.copy(
                     apps = apps,
                     profilesByPackage = profiles,
                     helperConfig = config,
-                    capabilities = capabilities,
                     activeSnapshot = snapshot,
                     lastAuditReport = lastReport,
                     isBusy = false
                 )
+            }
+            val capabilities = capabilityDetector.detect(config.baseUrl)
+            _uiState.update { current ->
+                if (current.helperConfig.baseUrl == config.baseUrl) {
+                    current.copy(capabilities = capabilities)
+                } else {
+                    current
+                }
             }
         }
     }
@@ -115,9 +121,9 @@ class QuestTuneViewModel(
                     capabilities = caps,
                     isBusy = false,
                     statusBannerMessage = if (caps.helperConnected && !caps.deviceSerial.isNullOrBlank()) {
-                        "Conectado ao auxiliar ADB no Mac (${caps.deviceModel ?: "Quest"} / ${caps.deviceSerial})."
+                        "USB conectado. Perfis disponíveis."
                     } else {
-                        caps.errorMessage ?: "Auxiliar ADB do Mac desconectado."
+                        "Conecte o Quest por USB e abra o auxiliar no computador."
                     }
                 )
             }
